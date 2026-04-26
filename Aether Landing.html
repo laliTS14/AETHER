@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Aether — Presence, without distance.</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500&family=JetBrains+Mono:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400;1,9..144,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void: #0D0F1A;
+    --deep: #1A1D2E;
+    --deeper: #13162a;
+    --aether: #7C6AF5;
+    --pulse: #B8AFFF;
+    --signal: #00D4AA;
+    --latency: #E4A853;
+    --cloud: #F5F4F2;
+    --pure: #FFFFFF;
+    --ink-hi: rgba(255,255,255,0.96);
+    --ink-md: rgba(255,255,255,0.66);
+    --ink-lo: rgba(255,255,255,0.42);
+    --ink-xlo: rgba(255,255,255,0.18);
+    --hair: rgba(255,255,255,0.08);
+    --hair-2: rgba(255,255,255,0.14);
+    --font-sans: 'Inter', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  html, body {
+    background: #0a0c14;
+    color: var(--ink-hi);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body { overflow-x: hidden; }
+  button { font-family: inherit; cursor: pointer; border: none; }
+  a { color: inherit; text-decoration: none; }
+
+  @keyframes aPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.9); }
+  }
+  @keyframes aShimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  @keyframes aRise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes aSpeak {
+    0%, 100% { transform: scaleY(0.3); }
+    50% { transform: scaleY(1); }
+  }
+  @keyframes aTickerScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  @keyframes aCaret {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0; }
+  }
+  @keyframes aFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px;
+    padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0,0,0,0); border: 0;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .desktop-only { display: none !important; }
+  }
+  @media (min-width: 769px) {
+    .mobile-only { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+const HUE = '#7C6AF5';
+const TONE = 55; // 0=poetic, 100=precise
+
+// ─── Primitives ───────────────────────────────────────────────────────────────
+
+function Logomark({ size = 28, hue = HUE }) {
+  const r = size;
+  return (
+    <div style={{
+      width: r, height: r,
+      background: hue,
+      borderRadius: r * 0.28,
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      boxShadow: `0 0 0 0.5px rgba(255,255,255,0.12), 0 6px 20px -6px ${hue}88`,
+      flexShrink: 0,
+    }}>
+      <div style={{
+        width: r * 0.5, height: r * 0.5,
+        border: `${Math.max(1.5, r * 0.07)}px solid white`,
+        borderRadius: '50%', position: 'relative',
+      }}>
+        <div style={{
+          width: r * 0.14, height: r * 0.14,
+          background: 'white', borderRadius: '50%',
+          position: 'absolute', top: -r * 0.055, right: -r * 0.055,
+        }}/>
+      </div>
+    </div>
+  );
+}
+
+function Wordmark({ size = 16 }) {
+  return (
+    <span style={{ fontSize: size, fontWeight: 500, letterSpacing: '-0.02em', color: 'white', fontFamily: 'var(--font-sans)' }}>
+      Aether
+    </span>
+  );
+}
+
+function Pill({ children, tone }) {
+  const toneMap = {
+    signal: { bg: 'rgba(0,212,170,0.08)', bd: 'rgba(0,212,170,0.28)', fg: '#6EE7CB' },
+    latency: { bg: 'rgba(228,168,83,0.08)', bd: 'rgba(228,168,83,0.28)', fg: '#F0C987' },
+    aether: { bg: 'rgba(124,106,245,0.1)', bd: 'rgba(124,106,245,0.3)', fg: '#B8AFFF' },
+    ghost: { bg: 'rgba(255,255,255,0.04)', bd: 'rgba(255,255,255,0.12)', fg: 'rgba(255,255,255,0.7)' },
+  };
+  const t = toneMap[tone] || toneMap.ghost;
+  return (
+    <span style={{
+      display: 'inline-flex', alignItems: 'center', gap: 6,
+      fontSize: 11, fontFamily: 'var(--font-mono)',
+      letterSpacing: '0.04em',
+      padding: '4px 10px', borderRadius: 999,
+      background: t.bg, border: `0.5px solid ${t.bd}`, color: t.fg,
+      textTransform: 'uppercase', fontWeight: 500,
+    }}>{children}</span>
+  );
+}
+
+function Dot({ color = '#00D4AA', size = 6, pulse = false }) {
+  return (
+    <span style={{
+      display: 'inline-block', width: size, height: size, borderRadius: '50%',
+      background: color, boxShadow: `0 0 ${size * 1.5}px ${color}`,
+      animation: pulse ? 'aPulse 1.6s ease-in-out infinite' : 'none',
+      flexShrink: 0,
+    }}/>
+  );
+}
+
+function Btn({ variant = 'primary', hue = HUE, children, icon, onClick, size = 'md', as: As = 'button', href }) {
+  const base = {
+    display: 'inline-flex', alignItems: 'center', gap: 8,
+    fontFamily: 'var(--font-sans)', fontSize: size === 'sm' ? 13 : 14, fontWeight: 500,
+    padding: size === 'sm' ? '7px 14px' : '11px 20px',
+    borderRadius: 10, border: 'none', cursor: 'pointer',
+    transition: 'transform 0.15s ease, box-shadow 0.2s ease',
+    letterSpacing: '-0.005em', textDecoration: 'none',
+  };
+  const handleEnter = e => e.currentTarget.style.transform = 'translateY(-1px)';
+  const handleLeave = e => e.currentTarget.style.transform = 'translateY(0)';
+
+  if (variant === 'primary') {
+    return (
+      <button style={{ ...base, background: hue, color: 'white',
+        boxShadow: `0 1px 0 rgba(255,255,255,0.2) inset, 0 8px 24px -8px ${hue}` }}
+        onClick={onClick} onMouseEnter={handleEnter} onMouseLeave={handleLeave}>
+        {children}{icon && <span style={{ fontSize: 13 }}>{icon}</span>}
+      </button>
+    );
+  }
+  if (variant === 'secondary') {
+    return (
+      <button style={{ ...base, background: 'rgba(255,255,255,0.04)', color: 'white',
+        border: '0.5px solid rgba(255,255,255,0.18)' }}
+        onClick={onClick} onMouseEnter={handleEnter} onMouseLeave={handleLeave}>
+        {children}{icon && <span style={{ fontSize: 13, opacity: 0.6 }}>{icon}</span>}
+      </button>
+    );
+  }
+  return (
+    <button style={{ ...base, background: 'transparent', color: hue,
+      padding: size === 'sm' ? '7px 4px' : '11px 4px' }} onClick={onClick}>
+      {children}{icon && <span style={{ fontSize: 13 }}>{icon}</span>}
+    </button>
+  );
+}
+
+function tileGradient(seed) {
+  const hues = [
+    ['#7C6AF5', '#3E2B9C'],
+    ['#00D4AA', '#0F5B4A'],
+    ['#E4A853', '#7A4E1E'],
+    ['#F56D9B', '#6B1E4A'],
+    ['#5BB0FF', '#1E3F6B'],
+    ['#B8AFFF', '#3E2B9C'],
+    ['#7CE3C8', '#0F5B4A'],
+    ['#FFB38A', '#7A3E1E'],
+  ];
+  const [a, b] = hues[seed % hues.length];
+  return `radial-gradient(110% 90% at ${20 + (seed * 17) % 60}% ${15 + (seed * 29) % 60}%, ${a} 0%, ${b} 55%, #0D0F1A 100%)`;
+}
+
+// ─── In-Call Demo Components ──────────────────────────────────────────────────
+
+function SpeakingBars({ active }) {
+  return (
+    <div style={{ display: 'flex', gap: 2, alignItems: 'center', height: 12 }}>
+      {[0, 1, 2, 3].map(i => (
+        <span key={i} style={{
+          width: 2, height: '100%', background: '#B8AFFF', borderRadius: 1,
+          transformOrigin: 'center',
+          animation: active ? `aSpeak 0.8s ease-in-out infinite ${i * 0.12}s` : 'none',
+          opacity: active ? 1 : 0.35,
+          transform: active ? undefined : 'scaleY(0.3)',
+        }}/>
+      ))}
+    </div>
+  );
+}
+
+function MicOff() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+      <path d="M3 3L13 13" stroke="#F08B8B" strokeWidth="1.6" strokeLinecap="round"/>
+      <path d="M8 2.5C7.17157 2.5 6.5 3.17157 6.5 4V7L9.5 10C9.5 9.44772 9.5 8.5 9.5 8V4C9.5 3.17157 8.82843 2.5 8 2.5Z" fill="#F08B8B"/>
+      <path d="M11 7V8C11 9.65685 9.65685 11 8 11C7.3 11 6.66 10.76 6.16 10.36" stroke="#F08B8B" strokeWidth="1.4" strokeLinecap="round"/>
+    </svg>
+  );
+}
+
+function ParticipantTile({ name, seed, speaking, muted, isYou, size = 'md', pinned }) {
+  const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+  const pad = size === 'lg' ? 16 : size === 'sm' ? 8 : 12;
+  const nameSize = size === 'lg' ? 13 : 11;
+  const avatarSize = size === 'lg' ? 64 : size === 'sm' ? 28 : 40;
+  return (
+    <div style={{
+      position: 'relative', width: '100%', height: '100%',
+      borderRadius: 10, overflow: 'hidden',
+      background: tileGradient(seed),
+      outline: speaking ? '1.5px solid #00D4AA' : '0.5px solid rgba(255,255,255,0.08)',
+      outlineOffset: speaking ? -1 : 0,
+      boxShadow: speaking ? '0 0 0 4px rgba(0,212,170,0.15), 0 8px 24px -8px rgba(0,212,170,0.4)' : 'none',
+      transition: 'outline 0.2s, box-shadow 0.2s',
+    }}>
+      <div style={{ position: 'absolute', inset: 0,
+        background: 'radial-gradient(circle at 30% 20%, rgba(255,255,255,0.06), transparent 40%)' }}/>
+      <div style={{ position: 'absolute', inset: 0,
+        display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{
+          width: avatarSize, height: avatarSize, borderRadius: '50%',
+          background: 'rgba(255,255,255,0.14)',
+          backdropFilter: 'blur(8px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontFamily: 'var(--font-sans)', fontSize: avatarSize * 0.4, fontWeight: 500,
+          color: 'white', letterSpacing: '-0.02em',
+          border: '0.5px solid rgba(255,255,255,0.2)',
+        }}>{initials}</div>
+      </div>
+      <div style={{
+        position: 'absolute', left: pad, bottom: pad, right: pad,
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+      }}>
+        <div style={{
+          display: 'inline-flex', alignItems: 'center', gap: 6,
+          padding: '4px 8px', borderRadius: 6,
+          background: 'rgba(13,15,26,0.5)', backdropFilter: 'blur(10px)',
+          fontFamily: 'var(--font-sans)', fontSize: nameSize, fontWeight: 500,
+          color: 'rgba(255,255,255,0.95)',
+          border: '0.5px solid rgba(255,255,255,0.1)',
+        }}>
+          {muted ? <MicOff/> : <SpeakingBars active={speaking}/>}
+          <span>{name}{isYou && <span style={{ opacity: 0.5 }}> · you</span>}</span>
+        </div>
+        {pinned && <span style={{ fontSize: 10, color: 'white', opacity: 0.6 }}>◆</span>}
+      </div>
+    </div>
+  );
+}
+
+function LatencyMeter({ value }) {
+  return (
+    <div style={{
+      display: 'inline-flex', alignItems: 'center', gap: 8,
+      padding: '6px 12px', borderRadius: 8,
+      background: 'rgba(0,212,170,0.08)',
+      border: '0.5px solid rgba(0,212,170,0.25)',
+      fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 500,
+    }}>
+      <Dot color="#00D4AA" size={5} pulse/>
+      <span style={{ color: 'rgba(255,255,255,0.5)' }}>latency</span>
+      <span style={{ color: '#6EE7CB', fontVariantNumeric: 'tabular-nums', minWidth: 34, textAlign: 'right' }}>
+        {value}<span style={{ opacity: 0.5 }}>ms</span>
+      </span>
+    </div>
+  );
+}
+
+function ControlBar({ layout, onLayout }) {
+  const ctrls = [
+    { id: 'mic', glyph: 'M', active: true },
+    { id: 'cam', glyph: 'V', active: true },
+    { id: 'share', glyph: '↗', active: layout === 'share' },
+    { id: 'chat', glyph: '◱', active: false },
+    { id: 'more', glyph: '···', active: false },
+  ];
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center', gap: 6, padding: 6,
+      borderRadius: 12,
+      background: 'rgba(13,15,26,0.72)', backdropFilter: 'blur(16px)',
+      border: '0.5px solid rgba(255,255,255,0.1)',
+      boxShadow: '0 12px 32px -8px rgba(0,0,0,0.4)',
+    }}>
+      {ctrls.map(c => (
+        <button key={c.id}
+          onClick={() => c.id === 'share' && onLayout(layout === 'share' ? 'gallery' : 'share')}
+          style={{
+            width: 34, height: 34, borderRadius: 8, border: 'none',
+            background: c.active ? 'rgba(124,106,245,0.2)' : 'rgba(255,255,255,0.05)',
+            color: c.active ? '#B8AFFF' : 'rgba(255,255,255,0.7)',
+            fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 500,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            transition: 'all 0.15s',
+          }}>
+          {c.glyph}
+        </button>
+      ))}
+      <div style={{ width: 0.5, height: 18, background: 'rgba(255,255,255,0.12)', margin: '0 4px' }}/>
+      <button style={{
+        padding: '8px 14px', borderRadius: 8, border: 'none',
+        background: '#E24B4A', color: 'white',
+        fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500,
+      }}>Leave quietly</button>
+    </div>
+  );
+}
+
+function ShareFrame() {
+  const lines = [
+    { n: 1, t: <><span style={{color:'#B8AFFF'}}>import</span>{' '}{`{ AetherRoom }`} <span style={{color:'#B8AFFF'}}>from</span> <span style={{color:'#7CE3C8'}}>'@aether/sdk'</span></> },
+    { n: 2, t: '' },
+    { n: 3, t: <><span style={{color:'#B8AFFF'}}>const</span> room = <span style={{color:'#B8AFFF'}}>await</span> AetherRoom.<span style={{color:'#E4A853'}}>create</span>({`{`})</> },
+    { n: 4, t: <>{'  '}region: <span style={{color:'#7CE3C8'}}>'auto'</span>,</> },
+    { n: 5, t: <>{'  '}capacity: <span style={{color:'#F0C987'}}>50_000</span>,</> },
+    { n: 6, t: <>{'  '}recording: <span style={{color:'#B8AFFF'}}>true</span></> },
+    { n: 7, t: '})' },
+    { n: 8, t: '' },
+    { n: 9, t: <>room.<span style={{color:'#E4A853'}}>join</span>(user)</> },
+  ];
+  return (
+    <div style={{ width: '100%', height: '100%',
+      background: '#0a0c18', borderRadius: 10, overflow: 'hidden',
+      border: '0.5px solid rgba(255,255,255,0.1)',
+      display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px',
+        borderBottom: '0.5px solid rgba(255,255,255,0.06)',
+        fontFamily: 'var(--font-mono)', fontSize: 10, color: 'rgba(255,255,255,0.42)' }}>
+        <span style={{width:8,height:8,borderRadius:'50%',background:'#E24B4A'}}/>
+        <span style={{width:8,height:8,borderRadius:'50%',background:'#E4A853'}}/>
+        <span style={{width:8,height:8,borderRadius:'50%',background:'#00D4AA'}}/>
+        <span style={{marginLeft:12}}>room.ts — Priya is sharing</span>
+        <span style={{marginLeft:'auto', color:'#6EE7CB'}}>●</span>
+      </div>
+      <div style={{ padding: '14px 4px 14px 0', flex: 1, overflow: 'hidden',
+        fontFamily: 'var(--font-mono)', fontSize: 12, lineHeight: 1.7 }}>
+        {lines.map(l => (
+          <div key={l.n} style={{ display: 'flex', color: 'rgba(255,255,255,0.86)' }}>
+            <span style={{ width: 36, textAlign: 'right', paddingRight: 14,
+              color: 'rgba(255,255,255,0.22)', fontVariantNumeric: 'tabular-nums' }}>{l.n}</span>
+            <span>{l.t}&nbsp;</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function InCallDemo({ motion = 1 }) {
+  const participants = [
+    { name: 'Priya Chen', seed: 0 },
+    { name: 'Marco Aquila', seed: 2 },
+    { name: 'Noa Friedman', seed: 4 },
+    { name: 'Toshi Lin', seed: 6 },
+    { name: 'Dana Wells', seed: 1 },
+    { name: 'You', seed: 3, isYou: true },
+  ];
+
+  const [tick, setTick] = useState(0);
+  const [latency, setLatency] = useState(118);
+  const [speakerIdx, setSpeakerIdx] = useState(0);
+  const [layout, setLayout] = useState('gallery');
+
+  useEffect(() => {
+    if (!motion) return;
+    const iv = setInterval(() => {
+      setTick(t => t + 1);
+      setLatency(() => 104 + Math.floor(Math.random() * 32));
+    }, 1200 / motion);
+    return () => clearInterval(iv);
+  }, [motion]);
+
+  useEffect(() => {
+    if (!motion) return;
+    const iv = setInterval(() => {
+      setSpeakerIdx(i => (i + 1) % participants.length);
+    }, 2400 / motion);
+    return () => clearInterval(iv);
+  }, [motion]);
+
+  useEffect(() => {
+    if (!motion) return;
+    const iv = setInterval(() => {
+      setLayout(l => l === 'gallery' ? 'spotlight' : l === 'spotlight' ? 'share' : 'gallery');
+    }, 6000 / motion);
+    return () => clearInterval(iv);
+  }, [motion]);
+
+  return (
+    <div style={{
+      position: 'relative', width: '100%', aspectRatio: '16 / 10',
+      borderRadius: 20, overflow: 'hidden',
+      background: 'linear-gradient(135deg, #0D0F1A 0%, #13162a 100%)',
+      border: '0.5px solid rgba(255,255,255,0.08)',
+      boxShadow: '0 40px 80px -30px rgba(0,0,0,0.7), 0 0 0 0.5px rgba(124,106,245,0.1)',
+      transform: 'perspective(2000px) rotateX(2deg)',
+      transformStyle: 'preserve-3d',
+    }}>
+      {/* Ambient glows */}
+      <div style={{ position: 'absolute', top: -80, left: -80, width: 320, height: 320,
+        background: `radial-gradient(circle, ${HUE}44, transparent 60%)`,
+        filter: 'blur(40px)', pointerEvents: 'none' }}/>
+      <div style={{ position: 'absolute', bottom: -60, right: -60, width: 260, height: 260,
+        background: 'radial-gradient(circle, #00D4AA33, transparent 60%)',
+        filter: 'blur(40px)', pointerEvents: 'none' }}/>
+
+      {/* Top bar */}
+      <div style={{ position: 'absolute', top: 14, left: 14, right: 14,
+        display: 'flex', alignItems: 'center', gap: 10, zIndex: 2 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8,
+          padding: '6px 12px', borderRadius: 8,
+          background: 'rgba(13,15,26,0.72)', backdropFilter: 'blur(16px)',
+          border: '0.5px solid rgba(255,255,255,0.1)' }}>
+          <Dot color="#E24B4A" pulse/>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'rgba(255,255,255,0.95)' }}>REC</span>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'rgba(255,255,255,0.42)',
+            fontVariantNumeric: 'tabular-nums' }}>00:42:{String(18 + tick % 60).padStart(2, '0')}</span>
+        </div>
+        <LatencyMeter value={latency}/>
+        <div style={{ marginLeft: 'auto' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6,
+            padding: '6px 10px', borderRadius: 8,
+            background: 'rgba(13,15,26,0.72)', backdropFilter: 'blur(16px)',
+            border: '0.5px solid rgba(255,255,255,0.1)',
+            fontFamily: 'var(--font-mono)', fontSize: 11, color: 'rgba(255,255,255,0.66)' }}>
+            <span style={{ color: '#B8AFFF' }}>◆</span> roadmap-sync
+          </div>
+        </div>
+      </div>
+
+      {/* Tile area */}
+      <div style={{ position: 'absolute', inset: '60px 16px 80px 16px' }}>
+        {layout === 'gallery' && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(2, 1fr)', gap: 8, height: '100%' }}>
+            {participants.map((p, i) => (
+              <ParticipantTile key={p.name} {...p} speaking={i === speakerIdx} muted={i === 4}/>
+            ))}
+          </div>
+        )}
+        {layout === 'spotlight' && (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 8, height: '100%' }}>
+            <ParticipantTile {...participants[speakerIdx]} speaking pinned size="lg"/>
+            <div style={{ display: 'grid', gridTemplateRows: 'repeat(5, 1fr)', gap: 8 }}>
+              {participants.filter((_, i) => i !== speakerIdx).slice(0, 5).map(p => (
+                <ParticipantTile key={p.name} {...p} size="sm"/>
+              ))}
+            </div>
+          </div>
+        )}
+        {layout === 'share' && (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 8, height: '100%' }}>
+            <ShareFrame/>
+            <div style={{ display: 'grid', gridTemplateRows: 'repeat(5, 1fr)', gap: 8 }}>
+              {participants.slice(0, 5).map((p, i) => (
+                <ParticipantTile key={p.name} {...p} size="sm" speaking={i === speakerIdx % 5}/>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom control bar */}
+      <div style={{ position: 'absolute', bottom: 16, left: 0, right: 0,
+        display: 'flex', justifyContent: 'center', zIndex: 2 }}>
+        <ControlBar layout={layout} onLayout={setLayout}/>
+      </div>
+    </div>
+  );
+}
+
+// ─── Nav ──────────────────────────────────────────────────────────────────────
+
+const NAV_LINKS = [
+  { label: 'Platform',    id: 'platform' },
+  { label: 'Developers',  id: 'developers' },
+  { label: 'Solutions',   id: 'solutions' },
+  { label: 'Pricing',     id: 'pricing' },
+  { label: 'Docs',        id: 'developers' },
+];
+
+function scrollTo(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function Nav() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  return (
+    <nav style={{
+      position: 'sticky', top: 16, zIndex: 100,
+      display: 'flex', alignItems: 'center', gap: 24,
+      padding: '14px 24px', borderRadius: 14,
+      background: scrolled ? 'rgba(13,15,26,0.8)' : 'rgba(13,15,26,0.5)',
+      backdropFilter: 'blur(20px)',
+      border: '0.5px solid rgba(255,255,255,0.08)',
+      transition: 'background 0.2s',
+      marginBottom: 32,
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+        <Logomark size={26}/>
+        <Wordmark size={16}/>
+      </div>
+      <div style={{ display: 'flex', gap: 24, marginLeft: 24 }} className="desktop-only">
+        {NAV_LINKS.map(({ label, id }) => (
+          <a key={label} href={`#${id}`}
+            onClick={e => { e.preventDefault(); scrollTo(id); }}
+            style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', fontWeight: 450,
+              transition: 'color 0.15s', cursor: 'pointer' }}
+            onMouseEnter={e => e.target.style.color = 'white'}
+            onMouseLeave={e => e.target.style.color = 'rgba(255,255,255,0.7)'}>
+            {label}
+          </a>
+        ))}
+      </div>
+      <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10,
+          color: 'rgba(255,255,255,0.42)', letterSpacing: '0.1em' }} className="desktop-only">
+          v4.12 · SOC 2 ✓
+        </span>
+        <Btn variant="ghost" size="sm" onClick={() => scrollTo('pricing')}>Sign in</Btn>
+        <Btn variant="primary" size="sm" icon="→" onClick={() => scrollTo('pricing')}>Start a room</Btn>
+      </div>
+    </nav>
+  );
+}
+
+// ─── Hero ─────────────────────────────────────────────────────────────────────
+
+function Hero() {
+  return (
+    <section style={{ padding: '32px 0 60px', position: 'relative' }}>
+      {/* Ambient glow */}
+      <div style={{ position: 'absolute', top: -100, left: '50%', transform: 'translateX(-50%)',
+        width: 900, height: 500,
+        background: `radial-gradient(ellipse at center, ${HUE}22 0%, transparent 60%)`,
+        filter: 'blur(40px)', pointerEvents: 'none', zIndex: 0 }}/>
+
+      <div style={{ position: 'relative', zIndex: 1, display: 'grid', gridTemplateColumns: '1fr', gap: 48 }}>
+        {/* Copy */}
+        <div style={{ maxWidth: 820, margin: '0 auto', textAlign: 'center', padding: '0 16px' }}>
+          <div style={{ display: 'inline-flex', gap: 8, marginBottom: 28,
+            animation: 'aRise 0.6s ease both', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <Pill tone="aether">◆ Aether SDK 4.12</Pill>
+            <Pill tone="signal">● live · 99.99% uptime</Pill>
+          </div>
+          <h1 style={{
+            fontFamily: 'var(--font-sans)',
+            fontSize: 'clamp(48px, 7vw, 78px)',
+            fontWeight: 500, letterSpacing: '-0.045em', lineHeight: 0.98,
+            color: 'white', animation: 'aRise 0.7s 0.1s ease both',
+          }}>
+            Presence,<br/>
+            <span style={{
+              background: `linear-gradient(105deg, ${HUE} 0%, #00D4AA 100%)`,
+              WebkitBackgroundClip: 'text', backgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              fontStyle: 'italic',
+              fontFamily: "'Fraunces', serif",
+              fontWeight: 400,
+            }}>without distance.</span>
+          </h1>
+          <p style={{
+            fontFamily: 'var(--font-sans)', fontSize: 'clamp(15px, 1.6vw, 19px)', fontWeight: 400,
+            lineHeight: 1.55, color: 'rgba(255,255,255,0.7)',
+            maxWidth: 620, margin: '26px auto 0', letterSpacing: '-0.005em',
+            animation: 'aRise 0.8s 0.2s ease both',
+          }}>
+            Video infrastructure so reliable, so extensible, it disappears — leaving only{' '}
+            <em style={{color: 'white', fontStyle: 'normal'}}>the people who matter</em>.
+          </p>
+          <div style={{ display: 'inline-flex', gap: 10, marginTop: 32, animation: 'aRise 0.8s 0.3s ease both', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <Btn variant="primary" icon="→">Start a room</Btn>
+            <Btn variant="secondary" icon="↗">Read the docs</Btn>
+          </div>
+          <div style={{ marginTop: 20, fontFamily: 'var(--font-mono)', fontSize: 11,
+            color: 'rgba(255,255,255,0.42)', letterSpacing: '0.08em' }}>
+            $ <span style={{color:'#B8AFFF'}}>npm i</span> @aether/sdk &nbsp;·&nbsp; 3 lines to live{' '}
+            <span style={{animation:'aCaret 1s step-end infinite', color: HUE}}>▊</span>
+          </div>
+        </div>
+
+        {/* In-call demo */}
+        <div style={{ animation: 'aRise 1s 0.4s ease both', perspective: 2000, padding: '0 0 20px' }}>
+          <InCallDemo motion={1}/>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── Logo Ticker ──────────────────────────────────────────────────────────────
+
+function LogoTicker() {
+  const logos = [
+    'NORTHWIND', 'acme.labs', 'Meridian', 'KAVAN◆', 'Lumen/Co', 'Fjord',
+    'Stratus', 'Helio ●', 'Rossum', 'Paxton', 'Orbit/7', 'Tessera',
+  ];
+  return (
+    <section style={{ padding: '40px 0', borderTop: '0.5px solid rgba(255,255,255,0.06)', borderBottom: '0.5px solid rgba(255,255,255,0.06)' }}>
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10,
+        letterSpacing: '0.14em', textTransform: 'uppercase',
+        color: 'rgba(255,255,255,0.32)', textAlign: 'center', marginBottom: 24 }}>
+        Infrastructure for 2,400+ teams shipping live video
+      </div>
+      <div style={{ overflow: 'hidden', position: 'relative',
+        maskImage: 'linear-gradient(90deg, transparent, black 10%, black 90%, transparent)',
+        WebkitMaskImage: 'linear-gradient(90deg, transparent, black 10%, black 90%, transparent)' }}>
+        <div style={{ display: 'flex', gap: 56, animation: 'aTickerScroll 32s linear infinite', width: 'max-content' }}>
+          {[...logos, ...logos].map((l, i) => (
+            <span key={i} style={{
+              fontFamily: i % 3 === 0 ? 'var(--font-mono)' : 'var(--font-sans)',
+              fontSize: 16, fontWeight: 500, letterSpacing: i % 2 ? '-0.01em' : '0.1em',
+              color: 'rgba(255,255,255,0.4)', whiteSpace: 'nowrap',
+            }}>{l}</span>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── Scale Section ────────────────────────────────────────────────────────────
+
+function ScaleSection() {
+  const scalePoints = [
+    { n: '1:1', label: 'Support call', pos: 0, color: HUE },
+    { n: '12', label: 'Team standup', pos: 0.2, color: HUE },
+    { n: '250', label: 'All-hands', pos: 0.45, color: '#B8AFFF' },
+    { n: '2,500', label: 'Town hall', pos: 0.7, color: '#00D4AA' },
+    { n: '50,000', label: 'Broadcast', pos: 1, color: '#00D4AA' },
+  ];
+
+  return (
+    <section style={{ padding: '96px 0', position: 'relative' }}>
+      <div style={{ textAlign: 'center', marginBottom: 56 }}>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11,
+          letterSpacing: '0.14em', textTransform: 'uppercase', color: HUE, marginBottom: 16 }}>
+          — 02 · Infinite canvas
+        </div>
+        <h2 style={{ fontFamily: 'var(--font-sans)', fontSize: 'clamp(32px, 4vw, 56px)', fontWeight: 500,
+          letterSpacing: '-0.035em', lineHeight: 1.05, color: 'white', maxWidth: 760, margin: '0 auto' }}>
+          One API call separates a<br/>boardroom from a broadcast.
+        </h2>
+        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 17,
+          color: 'rgba(255,255,255,0.6)', maxWidth: 540, margin: '20px auto 0', lineHeight: 1.55 }}>
+          Both are the same platform. Scale is a parameter, not a migration.
+        </p>
+      </div>
+
+      {/* Scale spectrum — hidden on mobile, shown as list instead */}
+      <div id="platform" className="desktop-only" style={{ position: 'relative', height: 180, margin: '0 40px' }}>
+        <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: 1,
+          background: `linear-gradient(90deg, transparent 0%, ${HUE} 20%, #00D4AA 80%, transparent 100%)`,
+          transform: 'translateY(-50%)' }}/>
+        {scalePoints.map((p, i) => (
+          <div key={i} style={{
+            position: 'absolute', left: `${p.pos * 100}%`, top: '50%',
+            transform: 'translate(-50%, -50%)', textAlign: 'center',
+          }}>
+            <div style={{ width: 10, height: 10, borderRadius: '50%', background: p.color,
+              boxShadow: `0 0 0 4px ${p.color}22, 0 0 16px ${p.color}66`,
+              margin: '0 auto 12px' }}/>
+            <div style={{ fontFamily: 'var(--font-sans)', fontSize: 22 + i * 3,
+              fontWeight: 500, letterSpacing: '-0.03em', color: 'white',
+              fontVariantNumeric: 'tabular-nums' }}>{p.n}</div>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10,
+              letterSpacing: '0.1em', textTransform: 'uppercase',
+              color: 'rgba(255,255,255,0.42)', marginTop: 4 }}>{p.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Mobile list */}
+      <div className="mobile-only" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
+        {scalePoints.map((p, i) => (
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 14,
+            padding: '12px 14px', borderRadius: 10,
+            background: 'rgba(255,255,255,0.02)',
+            border: '0.5px solid rgba(255,255,255,0.06)' }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: p.color,
+              boxShadow: `0 0 8px ${p.color}`, flexShrink: 0 }}/>
+            <span style={{ fontSize: 22, fontWeight: 500, letterSpacing: '-0.02em',
+              fontVariantNumeric: 'tabular-nums', minWidth: 80, color: 'white' }}>{p.n}</span>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10,
+              letterSpacing: '0.08em', textTransform: 'uppercase',
+              color: 'rgba(255,255,255,0.5)' }}>{p.label}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ─── Pillars ──────────────────────────────────────────────────────────────────
+
+function Pillars() {
+  const pillars = [
+    {
+      n: '01', title: 'Spatial Intimacy', accent: HUE,
+      body: 'Video calls should feel like rooms, not windows. Every design decision moves people closer together.',
+      glyph: (
+        <div style={{ position: 'relative', width: 120, height: 80 }}>
+          {[0, 1, 2, 3].map(i => (
+            <div key={i} style={{
+              position: 'absolute', left: `${10 + i * 28}px`, top: `${10 + (i % 2) * 30}px`,
+              width: 40, height: 30, borderRadius: 5,
+              background: tileGradient(i + 1), opacity: 0.9 - i * 0.1,
+              border: '0.5px solid rgba(255,255,255,0.1)',
+            }}/>
+          ))}
+        </div>
+      ),
+    },
+    {
+      n: '02', title: 'Invisible Infrastructure', accent: '#00D4AA',
+      body: 'The best technology disappears. Sub-150ms latency, 99.99% uptime — engineered to be unfelt, never unfailing.',
+      glyph: (
+        <svg width="120" height="80" viewBox="0 0 120 80" fill="none">
+          <path d="M0 40 Q 30 20, 60 40 T 120 40" stroke="#00D4AA" strokeWidth="1.5" fill="none" opacity="0.9"/>
+          <path d="M0 40 Q 30 60, 60 40 T 120 40" stroke="#00D4AA" strokeWidth="1" fill="none" opacity="0.4"/>
+          <circle cx="60" cy="40" r="4" fill="#00D4AA"/>
+          <circle cx="60" cy="40" r="12" fill="none" stroke="#00D4AA" strokeWidth="0.5" opacity="0.3"/>
+        </svg>
+      ),
+    },
+    {
+      n: '03', title: 'Infinite Canvas', accent: '#E4A853',
+      body: 'From a 1:1 call to a 50,000-seat event — one API, one SDK, one platform that scales without friction.',
+      glyph: (
+        <div style={{ position: 'relative', width: 120, height: 80 }}>
+          {[4, 8, 16, 32, 64].map((r, i) => (
+            <div key={i} style={{
+              position: 'absolute', left: '50%', top: '50%',
+              width: r, height: r, borderRadius: '50%',
+              transform: 'translate(-50%, -50%)',
+              border: `0.5px solid #E4A85388`,
+              background: i === 0 ? '#E4A853' : 'transparent',
+            }}/>
+          ))}
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <section id="solutions" style={{ padding: '96px 0', borderTop: '0.5px solid rgba(255,255,255,0.06)' }}>
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11,
+        letterSpacing: '0.14em', textTransform: 'uppercase', color: HUE, marginBottom: 16 }}>
+        — 03 · Three pillars
+      </div>
+      <h2 style={{ fontFamily: 'var(--font-sans)', fontSize: 'clamp(28px, 3.5vw, 44px)', fontWeight: 500,
+        letterSpacing: '-0.03em', lineHeight: 1.08, color: 'white', maxWidth: 600, marginBottom: 56 }}>
+        Built on three ideas, none of them new. All of them executed.
+      </h2>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
+        {pillars.map(p => (
+          <div key={p.n} style={{
+            padding: 28, borderRadius: 16,
+            background: 'rgba(255,255,255,0.02)',
+            border: '0.5px solid rgba(255,255,255,0.08)',
+            borderTop: `2px solid ${p.accent}`,
+            display: 'flex', flexDirection: 'column', gap: 20,
+            minHeight: 300,
+          }}>
+            <div>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11,
+                letterSpacing: '0.12em', color: p.accent }}>PILLAR {p.n}</span>
+            </div>
+            {p.glyph}
+            <div style={{ marginTop: 'auto' }}>
+              <h3 style={{ fontFamily: 'var(--font-sans)', fontSize: 22, fontWeight: 500,
+                letterSpacing: '-0.02em', color: 'white', marginBottom: 10 }}>{p.title}</h3>
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 14,
+                color: 'rgba(255,255,255,0.6)', lineHeight: 1.55 }}>{p.body}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ─── SDK Section ──────────────────────────────────────────────────────────────
+
+function SDKSection() {
+  const tabs = [
+    { id: 'js', label: 'JavaScript' },
+    { id: 'react', label: 'React' },
+    { id: 'py', label: 'Python' },
+    { id: 'swift', label: 'Swift' },
+  ];
+  const [activeTab, setActiveTab] = useState('js');
+
+  const codeBlocks = {
+    js: [
+      <><span style={{color:'#7a8095'}}>// Three lines. Ship before lunch.</span></>,
+      <><span style={{color:'#B8AFFF'}}>import</span>{' '}{`{ Aether }`} <span style={{color:'#B8AFFF'}}>from</span> <span style={{color:'#7CE3C8'}}>'@aether/sdk'</span></>,
+      '',
+      <><span style={{color:'#B8AFFF'}}>const</span> room = <span style={{color:'#B8AFFF'}}>await</span> Aether.<span style={{color:'#E4A853'}}>create</span>({`{`})</>,
+      <>{'  '}name: <span style={{color:'#7CE3C8'}}>'roadmap-sync'</span>,</>,
+      <>{'  '}capacity: <span style={{color:'#F0C987'}}>50_000</span>,{'  '}<span style={{color:'#7a8095'}}>// 1:1 → broadcast, same API</span></>,
+      <>{'  '}region: <span style={{color:'#7CE3C8'}}>'auto'</span>,{'      '}<span style={{color:'#7a8095'}}>// 12 edge PoPs, 4 continents</span></>,
+      <>{'  '}recording: <span style={{color:'#B8AFFF'}}>true</span></>,
+      '})',
+      '',
+      <>room.<span style={{color:'#E4A853'}}>join</span>(user){'  '}<span style={{color:'#7a8095'}}>// glass-to-glass in &lt; 150ms</span></>,
+    ],
+    react: [
+      <><span style={{color:'#B8AFFF'}}>import</span>{' '}{`{ AetherRoom }`} <span style={{color:'#B8AFFF'}}>from</span> <span style={{color:'#7CE3C8'}}>'@aether/react'</span></>,
+      '',
+      <><span style={{color:'#B8AFFF'}}>export default function</span> <span style={{color:'#E4A853'}}>Call</span>() {`{`}</>,
+      <>{'  '}<span style={{color:'#B8AFFF'}}>return</span> &lt;<span style={{color:'#E4A853'}}>AetherRoom</span> id=<span style={{color:'#7CE3C8'}}>"roadmap"</span> /&gt;</>,
+      '}',
+    ],
+    py: [
+      <><span style={{color:'#B8AFFF'}}>from</span> aether <span style={{color:'#B8AFFF'}}>import</span> Room</>,
+      '',
+      <>room = Room.<span style={{color:'#E4A853'}}>create</span>(name=<span style={{color:'#7CE3C8'}}>'sync'</span>)</>,
+      <>room.<span style={{color:'#E4A853'}}>join</span>(user)</>,
+    ],
+    swift: [
+      <><span style={{color:'#B8AFFF'}}>import</span> Aether</>,
+      '',
+      <><span style={{color:'#B8AFFF'}}>let</span> room = <span style={{color:'#B8AFFF'}}>try await</span> Aether.room(name: <span style={{color:'#7CE3C8'}}>"sync"</span>)</>,
+      <>room.<span style={{color:'#E4A853'}}>join</span>(user)</>,
+    ],
+  };
+  const code = codeBlocks[activeTab];
+
+  return (
+    <section id="developers" style={{ padding: '96px 0', borderTop: '0.5px solid rgba(255,255,255,0.06)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 56, alignItems: 'start' }}>
+        <div>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11,
+            letterSpacing: '0.14em', textTransform: 'uppercase', color: HUE, marginBottom: 16 }}>
+            — 04 · Developer-first
+          </div>
+          <h2 style={{ fontFamily: 'var(--font-sans)', fontSize: 'clamp(26px, 3vw, 40px)', fontWeight: 500,
+            letterSpacing: '-0.03em', lineHeight: 1.08, color: 'white', marginBottom: 20 }}>
+            Three lines of code.<br/>Your app, live.
+          </h2>
+          <p style={{ fontFamily: 'var(--font-sans)', fontSize: 15,
+            color: 'rgba(255,255,255,0.6)', lineHeight: 1.55, marginBottom: 24 }}>
+            SDKs for every runtime that matters. Webhooks for every event. No black boxes, no vendor watermarks, no rate-limit surprises.
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {[
+              { k: 'SDKs', v: 'JS · React · Vue · Swift · Kotlin · Flutter · Python · Go · Rust' },
+              { k: 'Events', v: '47 webhook types · real-time · replayable' },
+              { k: 'Branding', v: 'Your domain. Your logo. No Aether watermark.' },
+            ].map(r => (
+              <div key={r.k} style={{ display: 'grid', gridTemplateColumns: '80px 1fr', gap: 12,
+                fontFamily: 'var(--font-mono)', fontSize: 11, lineHeight: 1.5 }}>
+                <span style={{ color: 'rgba(255,255,255,0.42)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>{r.k}</span>
+                <span style={{ color: 'rgba(255,255,255,0.82)' }}>{r.v}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Code window */}
+        <div style={{
+          borderRadius: 16, overflow: 'hidden',
+          background: '#0a0c18',
+          border: '0.5px solid rgba(255,255,255,0.08)',
+          boxShadow: '0 24px 60px -20px rgba(0,0,0,0.6)',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', padding: '10px 14px',
+            borderBottom: '0.5px solid rgba(255,255,255,0.06)' }}>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <span style={{width:10,height:10,borderRadius:'50%',background:'#E24B4A'}}/>
+              <span style={{width:10,height:10,borderRadius:'50%',background:'#E4A853'}}/>
+              <span style={{width:10,height:10,borderRadius:'50%',background:'#00D4AA'}}/>
+            </div>
+            <div style={{ display: 'flex', gap: 2, marginLeft: 20, overflowX: 'auto' }}>
+              {tabs.map(t => (
+                <button key={t.id} onClick={() => setActiveTab(t.id)} style={{
+                  padding: '4px 12px', borderRadius: 6, border: 'none',
+                  background: activeTab === t.id ? 'rgba(124,106,245,0.15)' : 'transparent',
+                  color: activeTab === t.id ? '#B8AFFF' : 'rgba(255,255,255,0.5)',
+                  fontFamily: 'var(--font-mono)', fontSize: 11, cursor: 'pointer', whiteSpace: 'nowrap',
+                }}>{t.label}</button>
+              ))}
+            </div>
+            <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-mono)', fontSize: 10,
+              color: 'rgba(255,255,255,0.32)', whiteSpace: 'nowrap', paddingLeft: 12 }}>app.ts</span>
+          </div>
+          <div style={{ padding: '20px 0', minHeight: 280,
+            fontFamily: 'var(--font-mono)', fontSize: 13, lineHeight: 1.85, overflowX: 'auto' }}>
+            {code.map((line, i) => (
+              <div key={i} style={{ display: 'flex', color: 'rgba(255,255,255,0.88)', padding: '0 16px' }}>
+                <span style={{ width: 32, textAlign: 'right', paddingRight: 14,
+                  color: 'rgba(255,255,255,0.22)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{i + 1}</span>
+                <span style={{ flex: 1, whiteSpace: 'pre' }}>{line || ' '}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── Live Latency Section ─────────────────────────────────────────────────────
+
+function LiveLatencySection() {
+  const regions = [
+    { name: 'sfo', city: 'San Francisco', base: 42, continent: 'NA' },
+    { name: 'iad', city: 'Virginia', base: 58, continent: 'NA' },
+    { name: 'lhr', city: 'London', base: 87, continent: 'EU' },
+    { name: 'fra', city: 'Frankfurt', base: 94, continent: 'EU' },
+    { name: 'sin', city: 'Singapore', base: 122, continent: 'APAC' },
+    { name: 'nrt', city: 'Tokyo', base: 138, continent: 'APAC' },
+    { name: 'syd', city: 'Sydney', base: 146, continent: 'APAC' },
+    { name: 'gru', city: 'São Paulo', base: 112, continent: 'LATAM' },
+  ];
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const iv = setInterval(() => setTick(t => t + 1), 900);
+    return () => clearInterval(iv);
+  }, []);
+
+  return (
+    <section style={{ padding: '96px 0', borderTop: '0.5px solid rgba(255,255,255,0.06)' }}>
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11,
+        letterSpacing: '0.14em', textTransform: 'uppercase', color: HUE, marginBottom: 16 }}>
+        — 05 · Live telemetry
+      </div>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
+        marginBottom: 36, flexWrap: 'wrap', gap: 20 }}>
+        <h2 style={{ fontFamily: 'var(--font-sans)', fontSize: 'clamp(28px, 3.5vw, 44px)', fontWeight: 500,
+          letterSpacing: '-0.03em', lineHeight: 1.08, color: 'white', maxWidth: 640 }}>
+          Under 150 milliseconds,<br/>measured right now.
+        </h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10,
+          padding: '8px 14px', borderRadius: 999,
+          background: 'rgba(0,212,170,0.08)', border: '0.5px solid rgba(0,212,170,0.22)',
+          fontFamily: 'var(--font-mono)', fontSize: 11, color: '#6EE7CB' }}>
+          <Dot color="#00D4AA" pulse/> live · polling every 900ms
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 10 }}>
+        {regions.map((r, i) => {
+          const jitter = Math.sin(tick * 0.7 + i) * 6 + Math.sin(tick * 0.3 + i * 2) * 3;
+          const ms = Math.round(r.base + jitter);
+          const color = ms < 100 ? '#00D4AA' : ms < 150 ? '#B8AFFF' : '#E4A853';
+          return (
+            <div key={r.name} style={{
+              padding: 16, borderRadius: 12,
+              background: 'rgba(255,255,255,0.02)',
+              border: '0.5px solid rgba(255,255,255,0.08)',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6,
+                fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '0.1em',
+                color: 'rgba(255,255,255,0.42)', textTransform: 'uppercase' }}>
+                <span style={{ color }}>●</span> {r.name} · {r.continent}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 3, marginTop: 10,
+                fontFamily: 'var(--font-sans)', letterSpacing: '-0.02em' }}>
+                <span style={{ fontSize: 28, fontWeight: 500, color, fontVariantNumeric: 'tabular-nums' }}>{ms}</span>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'rgba(255,255,255,0.42)' }}>ms</span>
+              </div>
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'rgba(255,255,255,0.6)', marginTop: 2 }}>{r.city}</div>
+              <div style={{ marginTop: 10, height: 3, borderRadius: 2, background: 'rgba(255,255,255,0.05)', overflow: 'hidden' }}>
+                <div style={{ width: `${Math.min(100, ms / 2)}%`, height: '100%', background: color, transition: 'width 0.8s ease' }}/>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+// ─── Pricing ──────────────────────────────────────────────────────────────────
+
+function Pricing() {
+  const tiers = [
+    {
+      name: 'Build', price: 'Free', unit: 'up to 10,000 min/mo',
+      desc: 'Everything you need to ship a prototype.',
+      feats: ['All SDKs', 'HD video · Opus audio', '99.9% uptime SLA', 'Community support'],
+      cta: 'Start free', variant: 'secondary',
+    },
+    {
+      name: 'Scale', price: '$0.0015', unit: 'per participant-minute',
+      desc: 'Usage-based. No seats, no minimums.',
+      feats: ['Everything in Build', 'Sub-150ms global edge', '99.99% uptime SLA', 'Recording + transcripts', 'Removable Aether watermark'],
+      cta: 'Start a room', variant: 'primary', featured: true,
+    },
+    {
+      name: 'Broadcast', price: 'Custom', unit: '50K+ seats · dedicated',
+      desc: 'Dedicated infrastructure, SOC 2 Type II, BAA.',
+      feats: ['Everything in Scale', 'Private regions', 'HIPAA + BAA', 'Custom SLAs', 'Named success engineer'],
+      cta: 'Talk to sales', variant: 'secondary',
+    },
+  ];
+
+  return (
+    <section id="pricing" style={{ padding: '96px 0', borderTop: '0.5px solid rgba(255,255,255,0.06)' }}>
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11,
+        letterSpacing: '0.14em', textTransform: 'uppercase', color: HUE, marginBottom: 16 }}>
+        — 06 · Pricing
+      </div>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
+        flexWrap: 'wrap', gap: 20, marginBottom: 40 }}>
+        <h2 style={{ fontFamily: 'var(--font-sans)', fontSize: 'clamp(28px, 3.5vw, 44px)', fontWeight: 500,
+          letterSpacing: '-0.03em', lineHeight: 1.08, color: 'white' }}>
+          Pay for minutes, not seats.
+        </h2>
+        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 14,
+          color: 'rgba(255,255,255,0.6)', maxWidth: 320, lineHeight: 1.55 }}>
+          One meter: participant-minutes. No upgrades, no tier jumps, no surprise invoices.
+        </p>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+        {tiers.map(t => (
+          <div key={t.name} style={{
+            padding: 28, borderRadius: 16,
+            background: t.featured
+              ? 'linear-gradient(180deg, rgba(124,106,245,0.08), rgba(124,106,245,0.02))'
+              : 'rgba(255,255,255,0.02)',
+            border: `0.5px solid ${t.featured ? 'rgba(124,106,245,0.3)' : 'rgba(255,255,255,0.08)'}`,
+            display: 'flex', flexDirection: 'column', gap: 18,
+            position: 'relative',
+          }}>
+            {t.featured && (
+              <div style={{ position: 'absolute', top: -10, right: 20,
+                padding: '3px 10px', borderRadius: 999,
+                background: HUE, fontFamily: 'var(--font-mono)', fontSize: 9,
+                letterSpacing: '0.12em', textTransform: 'uppercase', color: 'white' }}>
+                ◆ Most teams
+              </div>
+            )}
+            <div>
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 18, fontWeight: 500,
+                color: 'white', letterSpacing: '-0.01em', marginBottom: 6 }}>{t.name}</div>
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'rgba(255,255,255,0.6)', lineHeight: 1.5 }}>{t.desc}</p>
+            </div>
+            <div>
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 40, fontWeight: 500,
+                letterSpacing: '-0.035em', color: 'white', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{t.price}</div>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11,
+                color: 'rgba(255,255,255,0.5)', marginTop: 6, letterSpacing: '0.02em' }}>{t.unit}</div>
+            </div>
+            <Btn variant={t.variant} icon="→">{t.cta}</Btn>
+            <div style={{ height: 0.5, background: 'rgba(255,255,255,0.06)', margin: '4px 0' }}/>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {t.feats.map(f => (
+                <div key={f} style={{ display: 'flex', gap: 10, alignItems: 'flex-start',
+                  fontFamily: 'var(--font-sans)', fontSize: 13,
+                  color: 'rgba(255,255,255,0.78)', lineHeight: 1.45 }}>
+                  <span style={{ color: t.featured ? HUE : 'rgba(255,255,255,0.42)', marginTop: 1 }}>✓</span>
+                  <span>{f}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ─── Compliance ───────────────────────────────────────────────────────────────
+
+function Compliance() {
+  const badges = [
+    { name: 'SOC 2', sub: 'Type II' },
+    { name: 'HIPAA', sub: 'BAA available' },
+    { name: 'GDPR', sub: 'EU residency' },
+    { name: 'ISO 27001', sub: 'Certified' },
+    { name: 'CCPA', sub: 'Compliant' },
+    { name: 'E2EE', sub: 'Optional' },
+    { name: 'PCI DSS', sub: 'Level 1' },
+    { name: 'FedRAMP', sub: 'In process' },
+  ];
+  return (
+    <section style={{ padding: '72px 0', borderTop: '0.5px solid rgba(255,255,255,0.06)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 56, alignItems: 'center' }}>
+        <div>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11,
+            letterSpacing: '0.14em', textTransform: 'uppercase', color: HUE, marginBottom: 16 }}>
+            — 07 · Trust, checked
+          </div>
+          <h2 style={{ fontFamily: 'var(--font-sans)', fontSize: 'clamp(24px, 2.5vw, 32px)', fontWeight: 500,
+            letterSpacing: '-0.03em', lineHeight: 1.12, color: 'white', marginBottom: 14 }}>
+            SOC 2 Type II. HIPAA. GDPR. Checked.
+          </h2>
+          <p style={{ fontFamily: 'var(--font-sans)', fontSize: 14,
+            color: 'rgba(255,255,255,0.6)', lineHeight: 1.55 }}>
+            No "we take security seriously." The audits, by name, on this page.
+          </p>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 10 }}>
+          {badges.map(b => (
+            <div key={b.name} style={{
+              padding: '18px 16px', borderRadius: 10,
+              background: 'rgba(255,255,255,0.02)',
+              border: '0.5px solid rgba(255,255,255,0.08)',
+            }}>
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 15, fontWeight: 500,
+                letterSpacing: '-0.01em', color: 'white' }}>{b.name}</div>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10,
+                letterSpacing: '0.08em', color: 'rgba(255,255,255,0.42)', marginTop: 4 }}>{b.sub}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── Footer CTA ───────────────────────────────────────────────────────────────
+
+function FooterCTA() {
+  return (
+    <section style={{ padding: '120px 0 60px', borderTop: '0.5px solid rgba(255,255,255,0.06)', position: 'relative' }}>
+      <div style={{ position: 'absolute', top: 60, left: '50%', transform: 'translateX(-50%)',
+        width: 800, height: 300, background: `radial-gradient(ellipse, ${HUE}33, transparent 60%)`,
+        filter: 'blur(40px)', pointerEvents: 'none' }}/>
+      <div style={{ position: 'relative', textAlign: 'center' }}>
+        <h2 style={{ fontFamily: 'var(--font-sans)', fontSize: 'clamp(48px, 6vw, 72px)', fontWeight: 500,
+          letterSpacing: '-0.04em', lineHeight: 1, color: 'white' }}>
+          Start a room.
+        </h2>
+        <p style={{ fontFamily: 'var(--font-sans)', fontSize: 18,
+          color: 'rgba(255,255,255,0.6)', marginTop: 18, maxWidth: 480, margin: '18px auto 0', lineHeight: 1.5 }}>
+          10,000 minutes a month, free forever. No credit card. Ship before lunch.
+        </p>
+        <div style={{ display: 'inline-flex', gap: 10, marginTop: 32, flexWrap: 'wrap', justifyContent: 'center' }}>
+          <Btn variant="primary" icon="→">Start a room</Btn>
+          <Btn variant="secondary" icon="↗">Read the docs</Btn>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ─── Footer ───────────────────────────────────────────────────────────────────
+
+function Footer() {
+  const cols = [
+    { h: 'Platform', links: ['Rooms API', 'Broadcast', 'Recording', 'Transcripts', 'Edge network'] },
+    { h: 'Developers', links: ['Documentation', 'SDK reference', 'Changelog', 'Status', 'GitHub'] },
+    { h: 'Company', links: ['About', 'Customers', 'Careers', 'Press', 'Contact'] },
+    { h: 'Legal', links: ['Privacy', 'Terms', 'Security', 'SOC 2 report', 'DPA'] },
+  ];
+  return (
+    <footer style={{ padding: '60px 0 40px', borderTop: '0.5px solid rgba(255,255,255,0.06)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 32, marginBottom: 40 }}>
+        <div style={{ gridColumn: 'span 1' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
+            <Logomark size={26}/>
+            <Wordmark size={16}/>
+          </div>
+          <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13,
+            color: 'rgba(255,255,255,0.6)', lineHeight: 1.55, maxWidth: 280 }}>
+            Presence, without distance.
+          </div>
+          <div style={{ marginTop: 20, fontFamily: 'var(--font-mono)', fontSize: 10,
+            color: 'rgba(255,255,255,0.42)', letterSpacing: '0.08em' }}>
+            <span style={{color: '#00D4AA'}}>●</span> All systems operational · 99.9992% (30d)
+          </div>
+        </div>
+        {cols.map(c => (
+          <div key={c.h}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10,
+              letterSpacing: '0.14em', textTransform: 'uppercase',
+              color: 'rgba(255,255,255,0.42)', marginBottom: 14 }}>{c.h}</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {c.links.map(l => (
+                <a key={l} href="#" style={{ fontFamily: 'var(--font-sans)', fontSize: 13,
+                  color: 'rgba(255,255,255,0.7)', transition: 'color 0.15s' }}
+                  onMouseEnter={e => e.target.style.color = 'white'}
+                  onMouseLeave={e => e.target.style.color = 'rgba(255,255,255,0.7)'}>{l}</a>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, paddingTop: 24,
+        borderTop: '0.5px solid rgba(255,255,255,0.06)',
+        fontFamily: 'var(--font-mono)', fontSize: 10,
+        color: 'rgba(255,255,255,0.42)', letterSpacing: '0.04em' }}>
+        <span>© 2026 Aether Video, Inc. · Made for people who meet.</span>
+        <span>SFO · NYC · LHR · SIN</span>
+      </div>
+    </footer>
+  );
+}
+
+// ─── App ──────────────────────────────────────────────────────────────────────
+
+function App() {
+  return (
+    <div style={{ background: '#0a0c14', minHeight: '100vh' }}>
+      {/* Hero section with radial gradient background */}
+      <div style={{
+        background: 'radial-gradient(ellipse at top, #13162a 0%, #0a0c14 60%)',
+        padding: '16px 72px 0',
+      }} className="hero-wrapper">
+        <style>{`
+          @media (max-width: 900px) { .hero-wrapper { padding: 16px 28px 0 !important; } }
+          @media (max-width: 600px) { .hero-wrapper { padding: 12px 16px 0 !important; } }
+          .content-wrapper { padding: 0 72px; }
+          @media (max-width: 900px) { .content-wrapper { padding: 0 28px; } }
+          @media (max-width: 600px) { .content-wrapper { padding: 0 16px; } }
+        `}</style>
+        <Nav/>
+        <Hero/>
+      </div>
+
+      <div className="content-wrapper">
+        <LogoTicker/>
+        <ScaleSection/>
+        <Pillars/>
+        <SDKSection/>
+        <LiveLatencySection/>
+        <Pricing/>
+        <Compliance/>
+        <FooterCTA/>
+        <Footer/>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
